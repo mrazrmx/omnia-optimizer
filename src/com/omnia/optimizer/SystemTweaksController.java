@@ -115,6 +115,8 @@ public final class SystemTweaksController {
         public boolean networkHas5gNr;
         public String origNetworkMode = "";
 
+        public boolean wifiEcoActive;
+
         public boolean hasMcfContinuity;
         public String mcfContinuity = "";
         public String mcfMyDevice = "";
@@ -214,6 +216,12 @@ public final class SystemTweaksController {
         st.networkHas5gNr = containsNrMode(st.networkModeRaw);
         st.origNetworkMode = prefs.getString(KEY_ORIG_NET, "");
 
+        boolean wifiScanOff = !"1".equals(AnalyticsEngine.safeGlobal(cr, "wifi_scan_always_enabled"));
+        boolean bleScanOff = !"1".equals(AnalyticsEngine.safeGlobal(cr, "ble_scan_always_enabled"));
+        boolean switchBetterOff = !"1".equals(AnalyticsEngine.safeGlobal(cr, "sem_wifi_switch_to_better_wifi_enabled"));
+        boolean watchdogOff = !"1".equals(AnalyticsEngine.safeGlobal(cr, "wifi_watchdog_poor_network_test_enabled"));
+        st.wifiEcoActive = wifiScanOff && bleScanOff && switchBetterOff && watchdogOff;
+
         st.mcfContinuity = nonNull(AnalyticsEngine.safeSystem(cr, "mcf_continuity"));
         st.mcfMyDevice = nonNull(AnalyticsEngine.safeSystem(cr, "mcf_mydevice_activated"));
         st.mcfFamilyShare = nonNull(AnalyticsEngine.safeSystem(cr, "mcf_family_device_share_enabled"));
@@ -288,6 +296,20 @@ public final class SystemTweaksController {
         return runSettingsCommand(context,
                 "settings put global protect_battery " + target,
                 "1".equals(target) ? "✅ Proteção de Carga ATIVADA (80%)" : "🔋 Proteção de Carga DESLIGADA (100%)");
+    }
+
+    public static ActionResult toggleWifiEco(Context context) {
+        SystemState st = readLocalState(context);
+        boolean enableEco = !st.wifiEcoActive;
+        String val = enableEco ? "0" : "1";
+        String cmd = "settings put global wifi_scan_always_enabled " + val
+                + "; settings put global ble_scan_always_enabled " + val
+                + "; settings put global sem_wifi_switch_to_better_wifi_enabled " + val
+                + "; settings put global wifi_watchdog_poor_network_test_enabled " + val
+                + "; settings put global sem_wifi_abtest_user_activation " + val;
+        return runSettingsCommand(context, cmd,
+                enableEco ? "Wi-Fi Econômico ativado (varreduras em 2º plano desligadas)."
+                        : "Wi-Fi restaurado ao comportamento padrão.");
     }
 
     public static ActionResult setAodPreset(Context context, int preset) {

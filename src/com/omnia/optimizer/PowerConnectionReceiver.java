@@ -39,6 +39,39 @@ public class PowerConnectionReceiver extends BroadcastReceiver {
         if (Intent.ACTION_BOOT_COMPLETED.equals(action) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
             ChargingJobService.ensureArmed(context);
             OmniaWidgetProvider.requestWidgetUpdate(context);
+            if (Intent.ACTION_BOOT_COMPLETED.equals(action) && OmniaPrefs.isStartOnBootEnabled(context)) {
+                final Context appCtx = context.getApplicationContext();
+                final PendingResult bootRes = goAsync();
+                new Thread(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            if (ShizukuBridge.hasPermission(appCtx)) {
+                                VulkanController.applyMode(appCtx, VulkanController.ApplyMode.LIGHT_DEFER_SYSTEM_UI);
+                                SystemTweaksController.SystemState st = SystemTweaksController.readLocalState(appCtx);
+                                StringBuilder cmd = new StringBuilder();
+                                if (st.hasLowHeat && !st.lowHeatActive) cmd.append("settings put global sem_low_heat_mode 1; ");
+                                if (!st.wifiEcoActive) {
+                                    cmd.append("settings put global wifi_scan_always_enabled 0; ")
+                                       .append("settings put global ble_scan_always_enabled 0; ")
+                                       .append("settings put global sem_wifi_switch_to_better_wifi_enabled 0; ")
+                                       .append("settings put global wifi_watchdog_poor_network_test_enabled 0; ");
+                                }
+                                if (cmd.length() > 0) ShizukuBridge.exec(appCtx, cmd.toString(), 10000L);
+                                OmniaLogger.logEvent(appCtx, "BOOT", "Start on Boot aplicado automaticamente via Shizuku.");
+                                showCycleNotification(appCtx, "Omnia · Start on Boot aplicado");
+                            } else {
+                                OmniaLogger.logEvent(appCtx, "BOOT", "Shizuku offline pós-reboot; notificação exibida.");
+                                showCycleNotification(appCtx, "Omnia · Toque para reaplicar presets pós-reboot");
+                            }
+                        } catch (Throwable t) {
+                            OmniaLogger.recordCrash(appCtx, "StartOnBoot", t);
+                        } finally {
+                            bootRes.finish();
+                        }
+                    }
+                }).start();
+            }
             return;
         }
 
@@ -259,7 +292,7 @@ public class PowerConnectionReceiver extends BroadcastReceiver {
               .setContentText(content)
               .setStyle(new Notification.BigTextStyle().bigText(content))
               .setContentIntent(pi)
-              .setSmallIcon(isAlert ? android.R.drawable.stat_sys_warning : android.R.drawable.ic_lock_idle_charging)
+              .setSmallIcon(R.drawable.ic_omnia_notif)
               .setAutoCancel(true);
 
             nm.notify(isAlert ? 102 : 101, nb.build());

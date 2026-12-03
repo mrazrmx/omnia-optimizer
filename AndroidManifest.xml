@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.omnia.optimizer"
-    android:versionCode="12"
-    android:versionName="6.0">
+    android:versionCode="13"
+    android:versionName="7.0">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
 
@@ -85,10 +85,59 @@
             </intent-filter>
         </receiver>
 
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:theme="@style/OmniaAppTheme" />
+
         <service
             android:name=".ChargingJobService"
             android:permission="android.permission.BIND_JOB_SERVICE"
             android:exported="false" />
+
+        <service
+            android:name=".QuickTileLowHeatService"
+            android:label="Perfil Leve"
+            android:icon="@drawable/ic_omnia_notif"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".QuickTileCharge80Service"
+            android:label="Carga 80%"
+            android:icon="@drawable/ic_omnia_notif"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".QuickTileWifiEcoService"
+            android:label="Wi-Fi Eco"
+            android:icon="@drawable/ic_omnia_notif"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".QuickTileRefreshHzService"
+            android:label="Tela 60/120 Hz"
+            android:icon="@drawable/ic_omnia_notif"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <provider
             android:name=".BackupFileProvider"

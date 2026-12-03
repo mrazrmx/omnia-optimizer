@@ -39,21 +39,38 @@
                     android:padding="16dp"
                     android:layout_marginBottom="12dp">
 
-                    <TextView
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/status_title"
-                        android:fontFamily="sans-serif-medium"
-                        android:textSize="20sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/omnia_text_primary"
-                        android:layout_marginBottom="2dp" />
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginBottom="2dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/status_title"
+                            android:fontFamily="sans-serif-medium"
+                            android:textSize="20sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/omnia_text_primary" />
+
+                        <ImageView
+                            android:id="@+id/btnOpenAppSettings"
+                            android:layout_width="38dp"
+                            android:layout_height="38dp"
+                            android:padding="7dp"
+                            android:src="@drawable/ic_settings"
+                            android:tint="@color/omnia_text_secondary"
+                            android:background="@drawable/bg_surface_tonal"
+                            android:contentDescription="Configurações do app" />
+                    </LinearLayout>
 
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/status_desc"
-                        android:id="@+id/tvDeviceSubtitle"
                         android:textSize="12.5sp"
                         android:textColor="@color/omnia_text_secondary"
                         android:layout_marginBottom="10dp" />
@@ -231,9 +248,9 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Sentinela Anti-Wakelock · Sob demanda"
+                            android:text="Monitor de Dreno em Repouso"
                             android:fontFamily="sans-serif-medium"
-                            android:textSize="13sp"
+                            android:textSize="13.5sp"
                             android:textStyle="bold"
                             android:textColor="@color/omnia_warn_text" />
 
@@ -244,7 +261,7 @@
                             android:padding="6dp"
                             android:src="@drawable/ic_chevron_up"
                             android:tint="@color/omnia_text_secondary"
-                            android:contentDescription="Expandir detalhes do sentinela" />
+                            android:contentDescription="Expandir detalhes do monitor" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -257,8 +274,8 @@
                             android:id="@+id/btnHuntWakelocks"
                             android:layout_width="0dp"
                             android:layout_height="44dp"
-                            android:layout_weight="1.25"
-                            android:text="Caçar Ladrão"
+                            android:layout_weight="1.15"
+                            android:text="Verificar dreno"
                             android:textAllCaps="false"
                             android:stateListAnimator="@null"
                             android:fontFamily="sans-serif-medium"
@@ -272,8 +289,8 @@
                             android:id="@+id/btnCleanDozeWhitelist"
                             android:layout_width="0dp"
                             android:layout_height="44dp"
-                            android:layout_weight="1"
-                            android:text="Doze Whitelist"
+                            android:layout_weight="1.1"
+                            android:text="Apps fora do sono"
                             android:textAllCaps="false"
                             android:stateListAnimator="@null"
                             android:fontFamily="sans-serif-medium"
@@ -298,7 +315,7 @@
                             android:textSize="12.5sp"
                             android:textColor="@color/omnia_text_secondary"
                             android:lineSpacingExtra="3dp"
-                            android:text="Aguardando verificação sob demanda (0% em 2º plano)." />
+                            android:text="Verifica sob demanda quais apps acordam o celular com a tela apagada (0% em 2º plano)." />
 
                         <LinearLayout
                             android:id="@+id/layoutSentinelActions"
@@ -313,7 +330,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="40dp"
                                 android:layout_weight="1.2"
-                                android:text="Controlar Vilão"
+                                android:text="Limitar app"
                                 android:textAllCaps="false"
                                 android:stateListAnimator="@null"
                                 android:fontFamily="sans-serif-medium"
@@ -337,6 +354,84 @@
                                 android:background="@drawable/bg_pill_dark"
                                 android:visibility="gone" />
                         </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Card Analisar com IA (Item 2 - v7.0) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_hud_card"
+                    android:padding="15dp"
+                    android:layout_marginBottom="12dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Analisar com IA"
+                        android:fontFamily="sans-serif-medium"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/omnia_primary"
+                        android:layout_marginBottom="3dp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Gera seu diagnóstico completo, copia o prompt pronto e abre a IA escolhida."
+                        android:textSize="12sp"
+                        android:textColor="@color/omnia_text_secondary"
+                        android:layout_marginBottom="10dp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnAiGemini"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_weight="1"
+                            android:text="Gemini"
+                            android:textAllCaps="false"
+                            android:stateListAnimator="@null"
+                            android:fontFamily="sans-serif-medium"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/omnia_info_text"
+                            android:background="@drawable/bg_pill_blue"
+                            android:layout_marginEnd="6dp" />
+
+                        <Button
+                            android:id="@+id/btnAiChatGpt"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_weight="1"
+                            android:text="ChatGPT"
+                            android:textAllCaps="false"
+                            android:stateListAnimator="@null"
+                            android:fontFamily="sans-serif-medium"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/omnia_ok_text"
+                            android:background="@drawable/bg_pill_green"
+                            android:layout_marginEnd="6dp" />
+
+                        <Button
+                            android:id="@+id/btnAiClaude"
+                            android:layout_width="0dp"
+                            android:layout_height="40dp"
+                            android:layout_weight="1"
+                            android:text="Claude"
+                            android:textAllCaps="false"
+                            android:stateListAnimator="@null"
+                            android:fontFamily="sans-serif-medium"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/omnia_warn_text"
+                            android:background="@drawable/bg_pill_amber" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -1254,15 +1349,6 @@
                         android:textStyle="bold"
                         android:textColor="@color/omnia_ok_text"
                         android:layout_marginBottom="6dp" />
-                    <TextView
-                        android:id="@+id/tvPermStatus"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textSize="12sp"
-                        android:textColor="@color/omnia_text_secondary"
-                        android:lineSpacingExtra="2dp"
-                        android:layout_marginBottom="6dp"
-                        android:text="Permissões: verificando..." />
 
                     <TextView
                         android:id="@+id/tvShizukuStatus"
@@ -1358,14 +1444,136 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- ACCORDION 1: ENERGIA & RÁDIO (Open by default) -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:background="@drawable/bg_hud_card"
-                    android:padding="15dp"
-                    android:layout_marginBottom="12dp">
+                    <!-- Ecossistema Omnia + Port Tweak (Item 5 - v7.0) -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:background="@drawable/bg_surface_tonal"
+                        android:padding="12dp"
+                        android:layout_marginBottom="12dp">
+
+                        <TextView
+                            android:id="@+id/tvTweakBridgeStatus"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Verificando ecossistema Omnia + Port Tweak..."
+                            android:fontFamily="sans-serif-medium"
+                            android:textSize="12sp"
+                            android:textColor="@color/omnia_text_secondary"
+                            android:lineSpacingExtra="2dp" />
+                    </LinearLayout>
+
+                    <!-- ACCORDION 0: ENXUGAMENTO ESTILO ONE UI 6 (v7.0) -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:background="@drawable/bg_hud_card"
+                        android:padding="15dp"
+                        android:layout_marginBottom="12dp">
+
+                        <LinearLayout
+                            android:id="@+id/layoutAccHead0"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Enxugamento Estilo One UI 6"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:textSize="14.5sp"
+                                    android:textStyle="bold"
+                                    android:textColor="@color/omnia_primary" />
+
+                                <TextView
+                                    android:id="@+id/tvAccSummary0"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Pausa IA, Bixby, Continuidade e extras sem apagar nada (100% reversível)"
+                                    android:textSize="12sp"
+                                    android:textColor="@color/omnia_text_secondary" />
+                            </LinearLayout>
+
+                            <ImageView
+                                android:id="@+id/ivAccChevron0"
+                                android:layout_width="28dp"
+                                android:layout_height="28dp"
+                                android:padding="2dp"
+                                android:src="@drawable/ic_chevron_up"
+                                android:tint="@color/omnia_text_secondary"
+                                android:contentDescription="Alternar Enxugamento One UI 6" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/layoutAccBody0"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:paddingTop="10dp"
+                            android:visibility="visible">
+
+                            <LinearLayout
+                                android:id="@+id/layoutOneUi6Groups"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal"
+                                android:layout_marginTop="10dp">
+
+                                <Button
+                                    android:id="@+id/btnOneUi6ApplyAll"
+                                    android:layout_width="0dp"
+                                    android:layout_height="44dp"
+                                    android:layout_weight="1.25"
+                                    android:text="Aplicar Modo One UI 6"
+                                    android:textAllCaps="false"
+                                    android:stateListAnimator="@null"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:textSize="12.5sp"
+                                    android:textStyle="bold"
+                                    android:background="@drawable/bg_pill_blue"
+                                    android:textColor="@color/omnia_info_text"
+                                    android:layout_marginEnd="8dp" />
+
+                                <Button
+                                    android:id="@+id/btnOneUi6RestoreAll"
+                                    android:layout_width="0dp"
+                                    android:layout_height="44dp"
+                                    android:layout_weight="0.85"
+                                    android:text="Restaurar tudo"
+                                    android:textAllCaps="false"
+                                    android:stateListAnimator="@null"
+                                    android:fontFamily="sans-serif-medium"
+                                    android:textSize="12sp"
+                                    android:background="@drawable/bg_pill_dark"
+                                    android:textColor="@color/omnia_text_secondary" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- ACCORDION 1: ENERGIA, BATERIA & REDE -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:background="@drawable/bg_hud_card"
+                        android:padding="15dp"
+                        android:layout_marginBottom="12dp">
 
                     <LinearLayout
                         android:id="@+id/layoutAccHead1"
@@ -1384,7 +1592,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Energia, Carga &amp; Rádio"
+                                android:text="Energia, Bateria &amp; Rede"
                                 android:fontFamily="sans-serif-medium"
                                 android:textSize="14.5sp"
                                 android:textStyle="bold"
@@ -1394,7 +1602,7 @@
                                 android:id="@+id/tvAccSummary1"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Perfil Leve, limite 80%, 4G/5G, MCF e AirDrop"
+                                android:text="Perfil Leve, limite 80%, Wi-Fi Econômico e 4G/5G"
                                 android:textSize="12sp"
                                 android:textColor="@color/omnia_text_secondary" />
                         </LinearLayout>
@@ -1404,9 +1612,9 @@
                             android:layout_width="28dp"
                             android:layout_height="28dp"
                             android:padding="2dp"
-                            android:src="@drawable/ic_chevron_up"
+                            android:src="@drawable/ic_chevron_down"
                             android:tint="@color/omnia_text_secondary"
-                            android:contentDescription="Alternar seção Energia e Rádio" />
+                            android:contentDescription="Alternar seção Energia e Rede" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -1415,17 +1623,13 @@
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
                         android:paddingTop="10dp"
-                        android:visibility="visible">
+                        android:visibility="gone">
 
                         <TextView
                             android:id="@+id/tvQuickControlsStatus"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textSize="12sp"
-                            android:textColor="@color/omnia_text_secondary"
-                            android:lineSpacingExtra="2dp"
-                            android:layout_marginBottom="10dp"
-                            android:text="Carregando ajustes..." />
+                            android:visibility="gone" />
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -1453,7 +1657,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="44dp"
                                 android:layout_weight="1"
-                                android:text="Carga 80%"
+                                android:text="Carga máx. 80%"
                                 android:textAllCaps="false"
                                 android:stateListAnimator="@null"
                                 android:fontFamily="sans-serif-medium"
@@ -1470,11 +1674,11 @@
                             android:layout_marginBottom="8dp">
 
                             <Button
-                                android:id="@+id/btnToggleNetworkMode"
+                                android:id="@+id/btnToggleWifiEco"
                                 android:layout_width="0dp"
                                 android:layout_height="44dp"
                                 android:layout_weight="1"
-                                android:text="Modo 4G/5G"
+                                android:text="Wi-Fi Econômico"
                                 android:textAllCaps="false"
                                 android:stateListAnimator="@null"
                                 android:fontFamily="sans-serif-medium"
@@ -1485,11 +1689,11 @@
                                 android:layout_marginEnd="8dp" />
 
                             <Button
-                                android:id="@+id/btnToggleMcfContinuity"
+                                android:id="@+id/btnToggleNetworkMode"
                                 android:layout_width="0dp"
                                 android:layout_height="44dp"
                                 android:layout_weight="1"
-                                android:text="Continuidade MCF"
+                                android:text="Rede 4G / 5G"
                                 android:textAllCaps="false"
                                 android:stateListAnimator="@null"
                                 android:fontFamily="sans-serif-medium"
@@ -1499,18 +1703,25 @@
                                 android:textColor="@color/omnia_text_primary" />
                         </LinearLayout>
 
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Perfil Leve reduz calor sem perder fluidez. Wi-Fi Econômico corta buscas constantes por redes e Bluetooth em 2º plano."
+                            android:textSize="11.5sp"
+                            android:textColor="@color/omnia_text_secondary"
+                            android:lineSpacingExtra="2dp" />
+
+                        <Button
+                            android:id="@+id/btnToggleMcfContinuity"
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
+                            android:visibility="gone" />
+
                         <Button
                             android:id="@+id/btnToggleMosey"
-                            android:layout_width="match_parent"
-                            android:layout_height="44dp"
-                            android:text="Mosey / AirDrop"
-                            android:textAllCaps="false"
-                            android:stateListAnimator="@null"
-                            android:fontFamily="sans-serif-medium"
-                            android:textSize="12sp"
-                            android:textStyle="bold"
-                            android:background="@drawable/bg_pill_dark"
-                            android:textColor="@color/omnia_text_primary" />
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
+                            android:visibility="gone" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -1927,7 +2138,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="ART, Freezer, Caches &amp; Plano"
+                                android:text="Manutenção &amp; Rotinas"
                                 android:fontFamily="sans-serif-medium"
                                 android:textSize="14.5sp"
                                 android:textStyle="bold"
@@ -1937,7 +2148,7 @@
                                 android:id="@+id/tvAccSummary3"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Compilação speed-profile, Freezer e rotinas salvas"
+                                android:text="Otimizar abertura de apps, congelar 2º plano e caches"
                                 android:textSize="12sp"
                                 android:textColor="@color/omnia_text_secondary" />
                         </LinearLayout>
@@ -1974,7 +2185,7 @@
                             android:id="@+id/btnArtCompile"
                             android:layout_width="match_parent"
                             android:layout_height="44dp"
-                            android:text="Compilar ART (Top 10 Apps · speed-profile)"
+                            android:text="Otimizar abertura dos apps mais usados"
                             android:textAllCaps="false"
                             android:stateListAnimator="@null"
                             android:fontFamily="sans-serif-medium"
@@ -1982,20 +2193,28 @@
                             android:textStyle="bold"
                             android:background="@drawable/bg_pill_blue"
                             android:textColor="@color/omnia_info_text"
-                            android:layout_marginBottom="8dp" />
+                            android:layout_marginBottom="4dp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Pré-compila seus 10 apps mais usados para abrirem mais rápido e gastarem menos bateria."
+                            android:textSize="11.5sp"
+                            android:textColor="@color/omnia_text_secondary"
+                            android:layout_marginBottom="10dp" />
 
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:orientation="horizontal"
-                            android:layout_marginBottom="14dp">
+                            android:layout_marginBottom="4dp">
 
                             <Button
                                 android:id="@+id/btnToggleFreezer"
                                 android:layout_width="0dp"
                                 android:layout_height="44dp"
                                 android:layout_weight="1"
-                                android:text="Freezer de Apps"
+                                android:text="Congelar apps em 2º plano"
                                 android:textAllCaps="false"
                                 android:stateListAnimator="@null"
                                 android:fontFamily="sans-serif-medium"
@@ -2010,7 +2229,7 @@
                                 android:layout_width="0dp"
                                 android:layout_height="44dp"
                                 android:layout_weight="1"
-                                android:text="Limpar Caches (Trim)"
+                                android:text="Limpar caches temporários"
                                 android:textAllCaps="false"
                                 android:stateListAnimator="@null"
                                 android:fontFamily="sans-serif-medium"
@@ -2019,6 +2238,14 @@
                                 android:background="@drawable/bg_pill_green"
                                 android:textColor="@color/omnia_ok_text" />
                         </LinearLayout>
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Congelar apps pausa a CPU de apps fechados (já vem ativo na One UI 8.5). Limpar caches libera espaço sem apagar dados."
+                            android:textSize="11.5sp"
+                            android:textColor="@color/omnia_text_secondary"
+                            android:layout_marginBottom="14dp" />
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -2092,7 +2319,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Vulkan HWUI, Auditoria &amp; Info"
+                                android:text="Avançado &amp; Diagnóstico"
                                 android:fontFamily="sans-serif-medium"
                                 android:textSize="14.5sp"
                                 android:textStyle="bold"
@@ -2102,7 +2329,7 @@
                                 android:id="@+id/tvAccSummary4"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Renderer skiavk, gfxinfo, auditoria ROM e Wi-Fi 7"
+                                android:text="Renderizador gráfico (Vulkan/OpenGL) e auditoria técnica"
                                 android:textSize="12sp"
                                 android:textColor="@color/omnia_text_secondary" />
                         </LinearLayout>

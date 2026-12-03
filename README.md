@@ -1,6 +1,15 @@
-# Omnia Optimizer — Galaxy Universal Edition (`v6.0`)
+# Omnia Optimizer — Galaxy Universal Edition (`v7.0`)
 
-Aplicativo nativo Android (`com.omnia.optimizer`, sem root e com **0% de consumo em segundo plano**) focado em análise rigorosa de ciclos de bateria, inspeção real de hardware/RAM, console ADB local via **Shizuku**, ativação da **API Vulkan (`skiavk`)**, controles rápidos de sistema, compilação ART sob demanda e detecção interativa de wakelocks nocivos para aparelhos **Samsung Galaxy (One UI)** e Android 8.0+.
+Aplicativo nativo Android (`com.omnia.optimizer`, sem root e com **0% de consumo em segundo plano**) focado em análise rigorosa de ciclos de bateria, inspeção real de hardware/RAM, console ADB local via **Shizuku**, enxugamento reversível estilo One UI 6, diagnóstico assistido por IA e integração com o **Port Tweak** para aparelhos **Samsung Galaxy (One UI)** e Android 8.0+.
+
+## Novidades da Versão `v7.0`
+- **Enxugamento Estilo One UI 6 (100% reversível via Shizuku):** 5 grupos em linguagem humana (*IA & Now Brief*, *Bixby & Escuta de Voz*, *Continuidade & Link para Windows*, *Extras Visuais, Edge & Jogos*, *Telemetria, Agentes Ocultos & Legados One UI 8.5*) com status ao vivo e botão *Aplicar Modo One UI 6* / *Restaurar tudo*.
+- **Wi-Fi Econômico (1 toque):** desliga varredura Wi-Fi/BLE em 2º plano, busca contínua por "Wi-Fi melhor", watchdog de rede pobre e telemetria A/B Wi-Fi.
+- **Analisar com IA:** gera relatório forense compacto, copia o Prompt Mestre e abre **Gemini**, **ChatGPT** ou **Claude** com o diagnóstico anexado.
+- **Central de Configurações (`⚙️`) estilo aShell You:** *Look & Feel* (Claro/Escuro/Sistema, Idioma PT/EN, Háptico), *Aplicar ao iniciar (Start on Boot)*, *Atualização automática* (GitHub), *Logs & histórico de falhas*, *Reportar problema* (`.zip` estruturado) e *Sobre & Apoio (Pix)*.
+- **Identidade própria + 4 Quick Settings Tiles:** ícone vetorial monocromático exclusivo do Omnia na barra de notificações e nos blocos rápidos (*Perfil Leve*, *Carga 80%*, *Wi-Fi Eco*, *Tela 60/120 Hz*).
+- **Ponte Omnia ↔ Port Tweak ("Cérebro + Motor"):** detecção automática do Port Tweak sem conflito pós-reboot.
+- **Interface mais humana:** fim de siglas técnicas crípticas (`MCF`, `Mosey`, `Freezer`, `Doze Whitelist`, `ART speed-profile`) substituídas por nomes claros com explicação em 1 linha.
 
 ## Novidades da Arquitetura `v6.0`
 - **Visual Adaptativo Material 3 / One UI Material You (`DayNight`):** acompanha automaticamente o tema Claro/Escuro e a paleta dinâmica do papel de parede (`values-v31`) na interface principal, mantendo **Carvão Técnico** (`#0B0E11` / `#12161B`) nas ferramentas de densidade técnica (`RAM · MemHogs` e `ADB Shell`).

@@ -24,10 +24,17 @@ public class BackupFileProvider extends ContentProvider {
     };
 
     public static Uri getUriForFile(File file) {
+        String bucket = "backup";
+        String path = file.getAbsolutePath();
+        if (path.contains("bugreports")) {
+            bucket = "bugreport";
+        } else if (path.contains("ai_diag")) {
+            bucket = "ai";
+        }
         return new Uri.Builder()
                 .scheme("content")
                 .authority(AUTHORITY)
-                .appendPath("backup")
+                .appendPath(bucket)
                 .appendPath(file.getName())
                 .build();
     }
@@ -44,6 +51,7 @@ public class BackupFileProvider extends ContentProvider {
         String name = file.getName().toLowerCase();
         if (name.endsWith(".zip")) return "application/zip";
         if (name.endsWith(".json")) return "application/json";
+        if (name.endsWith(".txt") || name.endsWith(".log")) return "text/plain";
         return "application/octet-stream";
     }
 
@@ -104,17 +112,27 @@ public class BackupFileProvider extends ContentProvider {
         if (uri == null) return null;
         List<String> segments = uri.getPathSegments();
         if (segments == null || segments.size() != 2) return null;
-        if (!"backup".equals(segments.get(0))) return null;
+        String bucket = segments.get(0);
 
         String fileName = segments.get(1);
         if (fileName == null || fileName.isEmpty() || fileName.contains("..") || fileName.contains("/") || fileName.contains("\\")) {
             return null;
         }
 
-        File backupDir = new File(StorageManager.BASE_DIR_PATH, "Backup");
-        File candidate = new File(backupDir, fileName);
+        File baseDir;
+        if ("backup".equals(bucket)) {
+            baseDir = new File(StorageManager.BASE_DIR_PATH, "Backup");
+        } else if ("bugreport".equals(bucket) && getContext() != null) {
+            baseDir = new File(getContext().getCacheDir(), "bugreports");
+        } else if ("ai".equals(bucket) && getContext() != null) {
+            baseDir = new File(getContext().getCacheDir(), "ai_diag");
+        } else {
+            return null;
+        }
+
+        File candidate = new File(baseDir, fileName);
         try {
-            String dirCanonical = backupDir.getCanonicalPath();
+            String dirCanonical = baseDir.getCanonicalPath();
             String fileCanonical = candidate.getCanonicalPath();
             if (!fileCanonical.startsWith(dirCanonical + File.separator)) {
                 return null;

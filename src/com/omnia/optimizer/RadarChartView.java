@@ -9,9 +9,6 @@ import android.graphics.Typeface;
 import android.util.AttributeSet;
 import android.view.View;
 
-/**
- * Custom 5-axis glowing pentagon radar chart inspired by hardware optimizer HUDs.
- */
 public class RadarChartView extends View {
     private static final int AXES = 5;
     private static final int RINGS = 5;
@@ -48,59 +45,55 @@ public class RadarChartView extends View {
 
     private void init() {
         float d = getResources().getDisplayMetrics().density;
-        Context ctx = getContext();
 
         gridPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         gridPaint.setStyle(Paint.Style.STROKE);
-        gridPaint.setColor(OmniaTheme.color(ctx, R.color.omnia_chart_grid));
+        gridPaint.setColor(Color.parseColor("#243B61"));
         gridPaint.setStrokeWidth(1.1f * d);
 
         spokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         spokePaint.setStyle(Paint.Style.STROKE);
-        spokePaint.setColor(OmniaTheme.color(ctx, R.color.omnia_chart_spoke));
+        spokePaint.setColor(Color.parseColor("#1D3152"));
         spokePaint.setStrokeWidth(1.0f * d);
-
-        int primary = OmniaTheme.color(ctx, R.color.omnia_primary);
-        int currColor = OmniaTheme.color(ctx, R.color.omnia_chart_on);
 
         baseFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         baseFillPaint.setStyle(Paint.Style.FILL);
-        baseFillPaint.setColor(OmniaTheme.withAlpha(primary, 0x24));
+        baseFillPaint.setColor(Color.parseColor("#243B82F6"));
 
         baseStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         baseStrokePaint.setStyle(Paint.Style.STROKE);
-        baseStrokePaint.setColor(primary);
+        baseStrokePaint.setColor(Color.parseColor("#3B82F6"));
         baseStrokePaint.setStrokeWidth(2.0f * d);
         baseStrokePaint.setStrokeJoin(Paint.Join.ROUND);
 
         currFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         currFillPaint.setStyle(Paint.Style.FILL);
-        currFillPaint.setColor(OmniaTheme.withAlpha(currColor, 0x26));
+        currFillPaint.setColor(Color.parseColor("#26F43F5E"));
 
         currGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         currGlowPaint.setStyle(Paint.Style.STROKE);
-        currGlowPaint.setColor(OmniaTheme.withAlpha(currColor, 0x45));
-        currGlowPaint.setStrokeWidth(5.5f * d);
+        currGlowPaint.setColor(Color.parseColor("#55FF4D6D"));
+        currGlowPaint.setStrokeWidth(6.5f * d);
         currGlowPaint.setStrokeJoin(Paint.Join.ROUND);
 
         currStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         currStrokePaint.setStyle(Paint.Style.STROKE);
-        currStrokePaint.setColor(currColor);
+        currStrokePaint.setColor(Color.parseColor("#FF4D6D"));
         currStrokePaint.setStrokeWidth(2.4f * d);
         currStrokePaint.setStrokeJoin(Paint.Join.ROUND);
 
         dotOuterPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         dotOuterPaint.setStyle(Paint.Style.FILL);
-        dotOuterPaint.setColor(currColor);
+        dotOuterPaint.setColor(Color.parseColor("#FF4D6D"));
 
         dotInnerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         dotInnerPaint.setStyle(Paint.Style.FILL);
-        dotInnerPaint.setColor(OmniaTheme.color(ctx, R.color.omnia_surface));
+        dotInnerPaint.setColor(Color.parseColor("#FFF1F2"));
 
         labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        labelPaint.setColor(OmniaTheme.color(ctx, R.color.omnia_text_secondary));
-        labelPaint.setTextSize(12f * d);
-        labelPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        labelPaint.setColor(Color.parseColor("#CBD5E1"));
+        labelPaint.setTextSize(11.5f * d);
+        labelPaint.setTypeface(Typeface.MONOSPACE);
     }
 
     public void setScores(float[] current, float[] baseline) {
@@ -129,7 +122,6 @@ public class RadarChartView extends View {
         float cy = h / 2f + 4f * d;
         float radius = Math.min(w, h) * 0.34f;
 
-        // 1. Draw concentric pentagons
         Path ringPath = new Path();
         for (int r = 1; r <= RINGS; r++) {
             float rad = radius * ((float) r / RINGS);
@@ -145,7 +137,6 @@ public class RadarChartView extends View {
             canvas.drawPath(ringPath, gridPaint);
         }
 
-        // 2. Draw radial axis spokes and labels
         for (int i = 0; i < AXES; i++) {
             double angle = Math.toRadians(-90 + i * (360.0 / AXES));
             float cos = (float) Math.cos(angle);
@@ -164,45 +155,40 @@ public class RadarChartView extends View {
             } else {
                 labelPaint.setTextAlign(Paint.Align.RIGHT);
             }
-            if (sin > 0.5f) {
-                ly += 10f * d;
+            if (sin > 0.35f) {
+                ly += 8f * d;
             }
             canvas.drawText(LABELS[i], lx, ly + 4f * d, labelPaint);
         }
 
-        // 3. Draw baseline polygon (Média 7 ciclos)
-        Path basePath = buildPolygonPath(cx, cy, radius, baselineValues);
-        canvas.drawPath(basePath, baseFillPaint);
-        canvas.drawPath(basePath, baseStrokePaint);
-
-        // 4. Draw current polygon (Ciclo Atual) with neon coral glow
-        Path currPath = buildPolygonPath(cx, cy, radius, currentValues);
-        canvas.drawPath(currPath, currFillPaint);
-        canvas.drawPath(currPath, currGlowPaint);
-        canvas.drawPath(currPath, currStrokePaint);
-
-        // 5. Draw glowing vertices on current polygon
-        for (int i = 0; i < AXES; i++) {
-            double angle = Math.toRadians(-90 + i * (360.0 / AXES));
-            float rad = radius * currentValues[i];
-            float vx = cx + (float) (rad * Math.cos(angle));
-            float vy = cy + (float) (rad * Math.sin(angle));
-            canvas.drawCircle(vx, vy, 4.5f * d, dotOuterPaint);
-            canvas.drawCircle(vx, vy, 2.0f * d, dotInnerPaint);
-        }
+        drawPolygon(canvas, cx, cy, radius, baselineValues, baseFillPaint, baseStrokePaint, null, false, d);
+        drawPolygon(canvas, cx, cy, radius, currentValues, currFillPaint, currStrokePaint, currGlowPaint, true, d);
     }
 
-    private Path buildPolygonPath(float cx, float cy, float radius, float[] vals) {
+    private void drawPolygon(Canvas canvas, float cx, float cy, float radius, float[] vals,
+                             Paint fillPaint, Paint strokePaint, Paint glowPaint, boolean drawDots, float d) {
         Path p = new Path();
+        float[] xs = new float[AXES];
+        float[] ys = new float[AXES];
         for (int i = 0; i < AXES; i++) {
             double angle = Math.toRadians(-90 + i * (360.0 / AXES));
-            float rad = radius * vals[i];
-            float x = cx + (float) (rad * Math.cos(angle));
-            float y = cy + (float) (rad * Math.sin(angle));
-            if (i == 0) p.moveTo(x, y);
-            else p.lineTo(x, y);
+            float len = radius * vals[i];
+            xs[i] = cx + (float) (len * Math.cos(angle));
+            ys[i] = cy + (float) (len * Math.sin(angle));
+            if (i == 0) p.moveTo(xs[i], ys[i]);
+            else p.lineTo(xs[i], ys[i]);
         }
         p.close();
-        return p;
+        canvas.drawPath(p, fillPaint);
+        if (glowPaint != null) {
+            canvas.drawPath(p, glowPaint);
+        }
+        canvas.drawPath(p, strokePaint);
+        if (drawDots) {
+            for (int i = 0; i < AXES; i++) {
+                canvas.drawCircle(xs[i], ys[i], 3.8f * d, dotOuterPaint);
+                canvas.drawCircle(xs[i], ys[i], 1.7f * d, dotInnerPaint);
+            }
+        }
     }
 }

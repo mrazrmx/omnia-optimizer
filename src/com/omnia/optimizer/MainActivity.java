@@ -8,11 +8,9 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.database.ContentObserver;
 import android.graphics.Color;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -23,6 +21,7 @@ import android.widget.CheckBox;
 import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -44,7 +43,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public class MainActivity extends Activity {
     private static final int REQ_RESTORE_BACKUP = 2001;
-    private static final int REQ_NOTIF_PERMISSION = 2002;
     public static final String EXTRA_OPEN_TAB = "open_tab";
     public static final int TAB_HUD = 0;
     public static final int TAB_PERF = 1;
@@ -56,7 +54,6 @@ public class MainActivity extends Activity {
     private static final int SYS_SUB_SHELL = 2;
     private static final long PERF_INTERVAL_MS = 1000L;
 
-    private TextView tvDeviceSubtitle;
     private TextView badgeProfile;
     private TextView badgeExtraDim;
     private TextView badgeRenderer;
@@ -71,7 +68,6 @@ public class MainActivity extends Activity {
     private TextView tvCausalDiagnosis;
     private TextView tvAuditTitle;
     private TextView tvAudit;
-    private TextView tvPermStatus;
     private TextView tvHistoryList;
     private TextView tvStorageUsage;
     private TextView tvPerfStatus;
@@ -79,8 +75,6 @@ public class MainActivity extends Activity {
     private TextView tvPerfThermals;
     private TextView tvPerfMemory;
     private TextView tvPerfGpuPower;
-    private TextView tvSentinelTitle;
-    private TextView tvSentinelReport;
     private EditText etUserContext;
 
     private ScrollView mainScroll;
@@ -94,10 +88,14 @@ public class MainActivity extends Activity {
     private int currentSysSubTab = SYS_SUB_CPU;
     private MemHogsViewBinding memHogsBinder;
     private LocalShellViewBinding localShellBinder;
-    private final View[] accBodies = new View[4];
-    private final ImageView[] accChevrons = new ImageView[4];
-    private final TextView[] accSummaries = new TextView[4];
-    private final boolean[] accExpanded = new boolean[]{true, false, false, false};
+    private final View[] accBodies = new View[5];
+    private final ImageView[] accChevrons = new ImageView[5];
+    private final TextView[] accSummaries = new TextView[5];
+    private final boolean[] accExpanded = new boolean[]{true, false, false, false, false};
+    private LinearLayout layoutOneUi6Groups;
+    private Button btnOneUi6ApplyAll;
+    private Button btnOneUi6RestoreAll;
+    private Button btnToggleWifiEco;
     private ImageView btnToggleSentinelDetails;
     private View layoutSentinelDetails;
     private boolean sentinelDetailsOpen = true;
@@ -127,6 +125,8 @@ public class MainActivity extends Activity {
     private Button btnOpenWifi7Labs;
     private TextView tvShizukuStatus;
     private TextView tvVulkanStatus;
+    private TextView tvSentinelTitle;
+    private TextView tvSentinelReport;
     private View layoutSentinelActions;
     private Button btnHuntControl;
     private Button btnHuntUndo;
@@ -161,13 +161,14 @@ public class MainActivity extends Activity {
     private Button btnAnimPresetStock;
     private Button btnTrimCaches;
 
-    private boolean isBindingChecklist = false;
     private boolean sentinelLiveShown = false;
     private boolean isBindingExtraDimSeek = false;
     private boolean isBindingAnimSeek = false;
     private volatile List<WakelockSentinel.SuspectApp> lastSentinelSuspects = new java.util.ArrayList<WakelockSentinel.SuspectApp>();
     private volatile SystemTweaksController.SystemState lastSystemState;
     private volatile VulkanController.RendererStatus lastVulkanStatus;
+
+    private boolean isBindingChecklist = false;
     private boolean isActivityVisible = false;
     private boolean settingsObserverRegistered = false;
     private int currentTab = TAB_HUD;
@@ -206,7 +207,9 @@ public class MainActivity extends Activity {
                         mainHandler.post(new Runnable() {
                             @Override
                             public void run() {
-                                if (!isPerfActive()) return;
+                                if (!isPerfActive()) {
+                                    return;
+                                }
                                 tvPerfStatus.setText("● ATIVA APENAS NESTA ABA (0% 2º PLANO) · " + snap.timestampText);
                                 tvPerfCpu.setText(snap.cpuText);
                                 tvPerfThermals.setText(snap.thermalsText);
@@ -227,12 +230,62 @@ public class MainActivity extends Activity {
     };
 
     @Override
+    protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(OmniaPrefs.wrapContext(newBase));
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        OmniaLogger.installCrashHandler(this);
         setContentView(R.layout.activity_main);
 
-        tvDeviceSubtitle = (TextView) findViewById(R.id.tvDeviceSubtitle);
-        tvDeviceSubtitle.setText(AnalyticsEngine.getDeviceHeaderSubtitle());
+        View btnOpenAppSettings = findViewById(R.id.btnOpenAppSettings);
+        if (btnOpenAppSettings != null) {
+            btnOpenAppSettings.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    OmniaTheme.hapticTap(v);
+                    startActivity(new Intent(MainActivity.this, SettingsActivity.class));
+                }
+            });
+        }
+
+        View btnAiGemini = findViewById(R.id.btnAiGemini);
+        if (btnAiGemini != null) {
+            btnAiGemini.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    OmniaTheme.hapticTap(v);
+                    AiDiagnosisController.launchAiAnalysis(MainActivity.this, AiDiagnosisController.TARGET_GEMINI);
+                }
+            });
+        }
+        View btnAiChatGpt = findViewById(R.id.btnAiChatGpt);
+        if (btnAiChatGpt != null) {
+            btnAiChatGpt.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    OmniaTheme.hapticTap(v);
+                    AiDiagnosisController.launchAiAnalysis(MainActivity.this, AiDiagnosisController.TARGET_CHATGPT);
+                }
+            });
+        }
+        View btnAiClaude = findViewById(R.id.btnAiClaude);
+        if (btnAiClaude != null) {
+            btnAiClaude.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    OmniaTheme.hapticTap(v);
+                    AiDiagnosisController.launchAiAnalysis(MainActivity.this, AiDiagnosisController.TARGET_CLAUDE);
+                }
+            });
+        }
+
+        TextView tvTweakBridgeStatus = (TextView) findViewById(R.id.tvTweakBridgeStatus);
+        if (tvTweakBridgeStatus != null) {
+            TweakBridgeController.TweakStatus tw = TweakBridgeController.inspect(this);
+            tvTweakBridgeStatus.setText(tw.details);
+            tvTweakBridgeStatus.setTextColor(OmniaTheme.color(this,
+                    tw.installed ? R.color.omnia_ok_text : R.color.omnia_text_secondary));
+        }
 
         badgeProfile = (TextView) findViewById(R.id.badgeProfile);
         badgeExtraDim = (TextView) findViewById(R.id.badgeExtraDim);
@@ -248,7 +301,6 @@ public class MainActivity extends Activity {
         tvCausalDiagnosis = (TextView) findViewById(R.id.tvCausalDiagnosis);
         tvAuditTitle = (TextView) findViewById(R.id.tvAuditTitle);
         tvAudit = (TextView) findViewById(R.id.tvAudit);
-        tvPermStatus = (TextView) findViewById(R.id.tvPermStatus);
         tvHistoryList = (TextView) findViewById(R.id.tvHistoryList);
         tvStorageUsage = (TextView) findViewById(R.id.tvStorageUsage);
         tvPerfStatus = (TextView) findViewById(R.id.tvPerfStatus);
@@ -256,8 +308,6 @@ public class MainActivity extends Activity {
         tvPerfThermals = (TextView) findViewById(R.id.tvPerfThermals);
         tvPerfMemory = (TextView) findViewById(R.id.tvPerfMemory);
         tvPerfGpuPower = (TextView) findViewById(R.id.tvPerfGpuPower);
-        tvSentinelTitle = (TextView) findViewById(R.id.tvSentinelTitle);
-        tvSentinelReport = (TextView) findViewById(R.id.tvSentinelReport);
         etUserContext = (EditText) findViewById(R.id.etUserContext);
 
         mainScroll = (ScrollView) findViewById(R.id.mainScroll);
@@ -298,6 +348,8 @@ public class MainActivity extends Activity {
         btnOpenWifi7Labs = (Button) findViewById(R.id.btnOpenWifi7Labs);
         tvShizukuStatus = (TextView) findViewById(R.id.tvShizukuStatus);
         tvVulkanStatus = (TextView) findViewById(R.id.tvVulkanStatus);
+        tvSentinelTitle = (TextView) findViewById(R.id.tvSentinelTitle);
+        tvSentinelReport = (TextView) findViewById(R.id.tvSentinelReport);
         layoutSentinelActions = findViewById(R.id.layoutSentinelActions);
         btnHuntControl = (Button) findViewById(R.id.btnHuntControl);
         btnHuntUndo = (Button) findViewById(R.id.btnHuntUndo);
@@ -316,6 +368,10 @@ public class MainActivity extends Activity {
         seekExtraDimLevel = (SeekBar) findViewById(R.id.seekExtraDimLevel);
         tvExtraDimPct = (TextView) findViewById(R.id.tvExtraDimPct);
         btnToggleNetworkMode = (Button) findViewById(R.id.btnToggleNetworkMode);
+        btnToggleWifiEco = (Button) findViewById(R.id.btnToggleWifiEco);
+        layoutOneUi6Groups = (LinearLayout) findViewById(R.id.layoutOneUi6Groups);
+        btnOneUi6ApplyAll = (Button) findViewById(R.id.btnOneUi6ApplyAll);
+        btnOneUi6RestoreAll = (Button) findViewById(R.id.btnOneUi6RestoreAll);
         btnConfigureRefreshHz = (Button) findViewById(R.id.btnConfigureRefreshHz);
         btnToggleMcfContinuity = (Button) findViewById(R.id.btnToggleMcfContinuity);
         btnToggleMosey = (Button) findViewById(R.id.btnToggleMosey);
@@ -338,7 +394,6 @@ public class MainActivity extends Activity {
         loadChecklist();
         setupChecklistListeners();
         ChargingJobService.ensureArmed(this);
-        maybeRequestNotificationsPermission();
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -352,20 +407,20 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 btnHuntWakelocks.setEnabled(false);
-                btnHuntWakelocks.setText("🕵️ VARRENDO POWER & BATTERYSTATS...");
+                btnHuntWakelocks.setText("Verificando...");
                 new Thread(new Runnable() {
                     @Override
                     public void run() {
                         final WakelockSentinel.SentinelReport rep = WakelockSentinel.scanLiveNow(MainActivity.this);
                         lastSentinelSuspects = rep.suspects;
+                        OmniaWidgetProvider.saveLiveHuntReport(MainActivity.this, rep);
                         mainHandler.post(new Runnable() {
                             @Override
                             public void run() {
                                 btnHuntWakelocks.setEnabled(true);
-                                btnHuntWakelocks.setText("🕵️ CAÇAR LADRÃO AGORA");
+                                btnHuntWakelocks.setText("Verificar dreno");
                                 sentinelLiveShown = true;
                                 applySentinelCard(rep.severity, rep.details, true);
-                                OmniaWidgetProvider.saveLiveHuntReport(MainActivity.this, rep);
                                 updateSentinelActionButtons();
                             }
                         });
@@ -456,16 +511,6 @@ public class MainActivity extends Activity {
                 }).start();
             }
         });
-    }
-
-    private void maybeRequestNotificationsPermission() {
-        if (Build.VERSION.SDK_INT >= 33) {
-            if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
-                try {
-                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQ_NOTIF_PERMISSION);
-                } catch (Exception ignored) {}
-            }
-        }
     }
 
     private void triggerDriveBackup() {
@@ -571,11 +616,11 @@ public class MainActivity extends Activity {
             });
         }
 
-        int[] headIds = new int[]{R.id.layoutAccHead1, R.id.layoutAccHead2, R.id.layoutAccHead3, R.id.layoutAccHead4};
-        int[] bodyIds = new int[]{R.id.layoutAccBody1, R.id.layoutAccBody2, R.id.layoutAccBody3, R.id.layoutAccBody4};
-        int[] chevIds = new int[]{R.id.ivAccChevron1, R.id.ivAccChevron2, R.id.ivAccChevron3, R.id.ivAccChevron4};
-        int[] sumIds = new int[]{R.id.tvAccSummary1, R.id.tvAccSummary2, R.id.tvAccSummary3, R.id.tvAccSummary4};
-        for (int i = 0; i < 4; i++) {
+        int[] headIds = new int[]{R.id.layoutAccHead0, R.id.layoutAccHead1, R.id.layoutAccHead2, R.id.layoutAccHead3, R.id.layoutAccHead4};
+        int[] bodyIds = new int[]{R.id.layoutAccBody0, R.id.layoutAccBody1, R.id.layoutAccBody2, R.id.layoutAccBody3, R.id.layoutAccBody4};
+        int[] chevIds = new int[]{R.id.ivAccChevron0, R.id.ivAccChevron1, R.id.ivAccChevron2, R.id.ivAccChevron3, R.id.ivAccChevron4};
+        int[] sumIds = new int[]{R.id.tvAccSummary0, R.id.tvAccSummary1, R.id.tvAccSummary2, R.id.tvAccSummary3, R.id.tvAccSummary4};
+        for (int i = 0; i < 5; i++) {
             final int idx = i;
             View head = findViewById(headIds[i]);
             accBodies[i] = findViewById(bodyIds[i]);
@@ -637,36 +682,46 @@ public class MainActivity extends Activity {
     }
 
     private void updateAccordionSummaries(SystemTweaksController.SystemState st, int scorePct, VulkanController.RendererStatus vk) {
-        if (accSummaries[0] != null && st != null) {
+        if (accSummaries[1] != null && st != null) {
             String light = st.lowHeatActive ? "Leve ON" : "Leve OFF";
             String bat = st.protectBatteryMode > 0 ? "Carga 80%" : "Carga 100%";
-            String net = st.networkHas5gNr ? "5G Auto" : "4G/LTE";
-            String mcf = ("1".equals(st.mcfContinuity) || "1".equals(st.mcfMyDevice)) ? "MCF ON" : "MCF OFF";
-            accSummaries[0].setText(light + " · " + bat + " · " + net + " · " + mcf);
+            String wifi = st.wifiEcoActive ? "Wi-Fi Eco" : "Wi-Fi Padrão";
+            String net = st.networkHas5gNr ? "5G" : "4G";
+            accSummaries[1].setText(light + " · " + bat + " · " + wifi + " · " + net);
         }
-        if (accSummaries[1] != null && st != null) {
+        if (accSummaries[2] != null && st != null) {
             String hz = st.peakRefreshHz > 0f ? (Math.round(st.peakRefreshHz) + "Hz") : "Auto";
             String dim = st.extraDimActive ? ("Brilho- " + st.extraDimLevel + "%") : "Brilho- OFF";
             String anim = String.format(Locale.US, "%.1f/%.1f/%.1fx",
                     st.windowScale, st.transitionScale, st.animatorScale);
-            accSummaries[1].setText("Hz " + hz + " · " + dim + " · Anim " + anim);
+            accSummaries[2].setText("Hz " + hz + " · " + dim + " · Anim " + anim);
         }
-        if (accSummaries[2] != null && st != null) {
-            String frz = "enabled".equals(st.cachedAppsFreezer) ? "Freezer ON" : "Freezer Padrão";
-            accSummaries[2].setText(frz + " · ART speed-profile & Caches sob demanda");
+        if (accSummaries[3] != null && st != null) {
+            String frz = "enabled".equals(st.cachedAppsFreezer) ? "Congelar 2º plano ON" : "Congelar Padrão";
+            accSummaries[3].setText(frz + " · Otimização de apps e caches");
         }
-        if (accSummaries[3] != null) {
-            String vkTxt = (vk != null && vk.propVulkan) ? "Vulkan skiavk ativo" : "OpenGL padrão";
-            accSummaries[3].setText(vkTxt + " · Auditor Score " + scorePct + "%");
+        if (accSummaries[4] != null) {
+            String vkTxt = (vk != null && vk.propVulkan) ? "Vulkan ativo" : "OpenGL padrão";
+            accSummaries[4].setText(vkTxt + " · Saúde de ajustes " + scorePct + "%");
         }
     }
 
     private void setupTabs() {
-        navHud.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { OmniaTheme.hapticTap(v); selectTab(TAB_HUD); } });
-        navPerf.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { OmniaTheme.hapticTap(v); selectTab(TAB_PERF); } });
-        navDiag.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { OmniaTheme.hapticTap(v); selectTab(TAB_DIAG); } });
-        navAudit.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { OmniaTheme.hapticTap(v); selectTab(TAB_AUDIT); } });
-        navVault.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { OmniaTheme.hapticTap(v); selectTab(TAB_VAULT); } });
+        navHud.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { OmniaTheme.hapticTap(v); selectTab(TAB_HUD); }
+        });
+        navPerf.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { OmniaTheme.hapticTap(v); selectTab(TAB_PERF); }
+        });
+        navDiag.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { OmniaTheme.hapticTap(v); selectTab(TAB_DIAG); }
+        });
+        navAudit.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { OmniaTheme.hapticTap(v); selectTab(TAB_AUDIT); }
+        });
+        navVault.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { OmniaTheme.hapticTap(v); selectTab(TAB_VAULT); }
+        });
         selectTab(TAB_HUD);
     }
 
@@ -757,40 +812,6 @@ public class MainActivity extends Activity {
     }
 
     private void setupShortcuts() {
-        final String pkg = getPackageName();
-        btnCopyAdbCmd.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                String cmd = "pm grant " + pkg + " android.permission.DUMP && " +
-                        "pm grant " + pkg + " android.permission.BATTERY_STATS && " +
-                        "pm grant " + pkg + " android.permission.PACKAGE_USAGE_STATS && " +
-                        "cmd appops set " + pkg + " GET_USAGE_STATS allow && " +
-                        "cmd appops set " + pkg + " MANAGE_EXTERNAL_STORAGE allow && " +
-                        "cmd appops set " + pkg + " RUN_ANY_IN_BACKGROUND allow && " +
-                        "dumpsys deviceidle whitelist +" + pkg + "; " +
-                        "pm grant " + pkg + " android.permission.WRITE_SECURE_SETTINGS >/dev/null 2>&1 || true";
-                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                if (cm != null) {
-                    cm.setPrimaryClip(ClipData.newPlainText("Omnia ADB Setup", cmd));
-                    Toast.makeText(MainActivity.this, "Comando copiado! Cole no aShell (c/ Shizuku) ou adb shell no PC.", Toast.LENGTH_LONG).show();
-                }
-            }
-        });
-        btnGrantUsagePerm.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                openSettingsSafe(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS), new Intent(Settings.ACTION_SETTINGS));
-            }
-        });
-        btnGrantFilesPerm.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent filesIntent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
-                filesIntent.setData(Uri.parse("package:" + pkg));
-                openSettingsSafe(filesIntent, new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
-            }
-        });
-
         findViewById(R.id.btnOpenDisplay).setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -813,8 +834,44 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 Intent appIntent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
-                appIntent.setData(Uri.parse("package:" + pkg));
+                appIntent.setData(Uri.parse("package:" + getPackageName()));
                 openSettingsSafe(appIntent, new Intent(Settings.ACTION_SETTINGS));
+            }
+        });
+
+        btnCopyAdbCmd.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                String pkg = getPackageName();
+                String cmd = "pm grant " + pkg + " android.permission.DUMP && " +
+                        "pm grant " + pkg + " android.permission.BATTERY_STATS && " +
+                        "pm grant " + pkg + " android.permission.PACKAGE_USAGE_STATS && " +
+                        "cmd appops set " + pkg + " GET_USAGE_STATS allow && " +
+                        "cmd appops set " + pkg + " MANAGE_EXTERNAL_STORAGE allow && " +
+                        "cmd appops set " + pkg + " RUN_ANY_IN_BACKGROUND allow && " +
+                        "dumpsys deviceidle whitelist +" + pkg + "; " +
+                        "pm grant " + pkg + " android.permission.WRITE_SECURE_SETTINGS >/dev/null 2>&1 || true";
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) {
+                    cm.setPrimaryClip(ClipData.newPlainText("Omnia ADB Setup", cmd));
+                    Toast.makeText(MainActivity.this, "Comando copiado! Cole no adb shell ou aShell.", Toast.LENGTH_LONG).show();
+                }
+            }
+        });
+
+        btnGrantUsagePerm.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openSettingsSafe(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS), new Intent(Settings.ACTION_SETTINGS));
+            }
+        });
+
+        btnGrantFilesPerm.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Intent filesIntent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
+                filesIntent.setData(Uri.parse("package:" + getPackageName()));
+                openSettingsSafe(filesIntent, new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
             }
         });
 
@@ -877,7 +934,7 @@ public class MainActivity extends Activity {
                                     Toast.makeText(MainActivity.this, "Wi-Fi 7 Labs aberto!", Toast.LENGTH_SHORT).show();
                                 } else {
                                     Toast.makeText(MainActivity.this,
-                                            "Atalho Samsung Wi-Fi 7 Labs requer Shizuku/Root nesta ROM: "
+                                            "One UI bloqueia SubSettings sem root (System/UID 0). Erro: "
                                                     + (res.error != null ? res.error : res.stderr),
                                             Toast.LENGTH_LONG).show();
                                 }
@@ -984,7 +1041,7 @@ public class MainActivity extends Activity {
                         + "• Wi-Fi / BLE em 2º plano = 0\n"
                         + "• Busca de aparelhos próximos = 0\n"
                         + "• Tempo limite da tela <= 60s (se maior)\n\n"
-                        + "Não altera 120Hz, resolução nativa, modo Leve nem apps em uso.")
+                        + "Não altera 120Hz, WQHD+, modo Leve nem apps em uso.")
                 .setPositiveButton("Aplicar agora", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
@@ -1226,6 +1283,65 @@ public class MainActivity extends Activity {
                 showNetworkDialog();
             }
         });
+
+        if (btnToggleWifiEco != null) {
+            btnToggleWifiEco.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    runShizukuTweak(new TweakTask() {
+                        @Override public SystemTweaksController.ActionResult run() {
+                            return SystemTweaksController.toggleWifiEco(MainActivity.this);
+                        }
+                    });
+                }
+            });
+        }
+
+        if (btnOneUi6ApplyAll != null) {
+            btnOneUi6ApplyAll.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    new AlertDialog.Builder(MainActivity.this)
+                            .setTitle("Aplicar Modo One UI 6")
+                            .setMessage("Pausa os 5 grupos de serviços extras (IA/Now Brief, Bixby, Continuidade, Extras Visuais/Jogos e Telemetria/Meta) sem apagar nenhum app nem afetar WhatsApp, Instagram, Telegram, Pay ou Good Lock.\n\nVocê pode desfazer tudo a qualquer momento.")
+                            .setPositiveButton("Aplicar agora", new DialogInterface.OnClickListener() {
+                                @Override
+                                public void onClick(DialogInterface dialog, int which) {
+                                    runShizukuTweak(new TweakTask() {
+                                        @Override public SystemTweaksController.ActionResult run() {
+                                            return OneUi6CleanerController.applyAll(MainActivity.this, true);
+                                        }
+                                    });
+                                }
+                            })
+                            .setNegativeButton("Cancelar", null)
+                            .show();
+                }
+            });
+        }
+
+        if (btnOneUi6RestoreAll != null) {
+            btnOneUi6RestoreAll.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    new AlertDialog.Builder(MainActivity.this)
+                            .setTitle("Restaurar serviços padrão")
+                            .setMessage("Reativa todos os serviços pausados pelo Modo One UI 6.")
+                            .setPositiveButton("Restaurar tudo", new DialogInterface.OnClickListener() {
+                                @Override
+                                public void onClick(DialogInterface dialog, int which) {
+                                    runShizukuTweak(new TweakTask() {
+                                        @Override public SystemTweaksController.ActionResult run() {
+                                            return OneUi6CleanerController.applyAll(MainActivity.this, false);
+                                        }
+                                    });
+                                }
+                            })
+                            .setNegativeButton("Cancelar", null)
+                            .show();
+                }
+            });
+        }
 
         btnConfigureRefreshHz.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -1602,24 +1718,29 @@ public class MainActivity extends Activity {
 
         btnToggleLowHeat.setVisibility(st.hasLowHeat ? View.VISIBLE : View.GONE);
         if (st.hasLowHeat) {
-            btnToggleLowHeat.setText(st.lowHeatActive ? "🍃 Leve: ON" : "🍃 Leve: OFF");
+            btnToggleLowHeat.setText(st.lowHeatActive ? "Perfil Leve: ON" : "Perfil Leve: OFF");
             btnToggleLowHeat.setBackgroundResource(st.lowHeatActive ? R.drawable.bg_pill_green : R.drawable.bg_pill_dark);
         }
 
         btnToggleProtectBattery.setVisibility(st.hasProtectBattery ? View.VISIBLE : View.GONE);
         if (st.hasProtectBattery) {
-            btnToggleProtectBattery.setText(st.protectBatteryMode > 0 ? "🔋 80%: ON" : "🔋 80%: OFF");
+            btnToggleProtectBattery.setText(st.protectBatteryMode > 0 ? "Carga 80%: ON" : "Carga 80%: OFF");
             btnToggleProtectBattery.setBackgroundResource(st.protectBatteryMode > 0 ? R.drawable.bg_pill_blue : R.drawable.bg_pill_dark);
+        }
+
+        if (btnToggleWifiEco != null) {
+            btnToggleWifiEco.setText(st.wifiEcoActive ? "Wi-Fi Eco: ON" : "Wi-Fi Eco: OFF");
+            btnToggleWifiEco.setBackgroundResource(st.wifiEcoActive ? R.drawable.bg_pill_green : R.drawable.bg_pill_dark);
         }
 
         btnCycleAodMode.setVisibility(st.hasAod ? View.VISIBLE : View.GONE);
         if (st.hasAod) {
-            btnCycleAodMode.setText(!st.aodEnabled ? "🌙 AOD: OFF" : (st.aodTapToShow ? "👆 AOD: Toque" : "⏱️ AOD: Cont."));
+            btnCycleAodMode.setText(!st.aodEnabled ? "AOD: Desligado" : (st.aodTapToShow ? "AOD: Toque" : "AOD: Sempre"));
         }
 
         layoutExtraDimControls.setVisibility(st.hasExtraDim ? View.VISIBLE : View.GONE);
         if (st.hasExtraDim) {
-            btnToggleExtraDim.setText(st.extraDimActive ? "🕶️ Brilho-: ON" : "🕶️ Brilho-: OFF");
+            btnToggleExtraDim.setText(st.extraDimActive ? "Brilho Extra: ON" : "Brilho Extra: OFF");
             btnToggleExtraDim.setBackgroundResource(st.extraDimActive ? R.drawable.bg_pill_blue : R.drawable.bg_pill_dark);
             isBindingExtraDimSeek = true;
             seekExtraDimLevel.setProgress(Math.max(0, Math.min(90, st.extraDimLevel - 5)));
@@ -1627,45 +1748,35 @@ public class MainActivity extends Activity {
             isBindingExtraDimSeek = false;
         }
 
-        btnToggleNetworkMode.setText(!st.hasNetworkMode ? "📶 Redes" : (st.networkHas5gNr ? "📡 Rede: 5G" : "🟢 Rede: LTE"));
+        btnToggleNetworkMode.setText(!st.hasNetworkMode ? "Rede Móvel" : (st.networkHas5gNr ? "Rede: 5G" : "Rede: 4G"));
         btnToggleNetworkMode.setBackgroundResource(!st.networkHas5gNr && st.hasNetworkMode ? R.drawable.bg_pill_green : R.drawable.bg_pill_blue);
 
         btnConfigureRefreshHz.setVisibility(st.hasRefreshControl ? View.VISIBLE : View.GONE);
         if (st.hasRefreshControl) {
             boolean customHz = st.peakRefreshHz < st.maxHardwareHz - 1.0f || st.minRefreshHz > 0.5f;
-            btnConfigureRefreshHz.setText("⚡ Hz Adaptativo: " + hzFloorDesc + " → "
+            btnConfigureRefreshHz.setText("Taxa de tela: " + hzFloorDesc + " → "
                     + String.format(Locale.US, "%.0f Hz", st.peakRefreshHz));
             btnConfigureRefreshHz.setBackgroundResource(customHz ? R.drawable.bg_pill_green : R.drawable.bg_pill_dark);
         }
 
-        btnToggleMcfContinuity.setVisibility(st.hasMcfContinuity ? View.VISIBLE : View.GONE);
-        if (st.hasMcfContinuity) {
-            btnToggleMcfContinuity.setText(mcfOn ? "🔗 MCF: ON" : "✂️ MCF: OFF");
-            btnToggleMcfContinuity.setBackgroundResource(mcfOn ? R.drawable.bg_pill_dark : R.drawable.bg_pill_green);
-        }
+        renderOneUi6Cleaner();
 
-        btnToggleMosey.setVisibility(st.moseyInstalled ? View.VISIBLE : View.GONE);
-        if (st.moseyInstalled) {
-            btnToggleMosey.setText(st.moseyDisabled ? "⏸️ Mosey: OFF" : " Mosey: ON");
-            btnToggleMosey.setBackgroundResource(st.moseyDisabled ? R.drawable.bg_pill_green : R.drawable.bg_pill_dark);
-        }
+        btnToggleMcfContinuity.setVisibility(View.GONE);
+        btnToggleMosey.setVisibility(View.GONE);
 
         if (tvMaintenanceStatus != null) {
             StringBuilder msb = new StringBuilder();
-            msb.append("• Freezer: ").append(st.cachedAppsFreezer)
-               .append(String.format(Locale.US, "  |  Anim: %.1f/%.1f/%.1fx",
+            msb.append("• Congelar 2º plano: ").append("enabled".equals(st.cachedAppsFreezer) ? "Ativo" : st.cachedAppsFreezer)
+               .append(String.format(Locale.US, "  |  Animações: %.1f/%.1f/%.1fx",
                        st.windowScale, st.transitionScale, st.animatorScale));
-            msb.append(String.format(Locale.US, "\n• UFS Livre: %.1f GB", st.freeStorageGb));
-            if (!st.kernelFreezerNote.isEmpty()) {
-                msb.append("\n• Kernel Freezer: ").append(st.kernelFreezerNote);
-            }
+            msb.append(String.format(Locale.US, "\n• Armazenamento livre: %.1f GB", st.freeStorageGb));
             if (!st.lastArtReport.isEmpty()) {
-                msb.append("\n• Último ART: ").append(st.lastArtReport);
+                msb.append("\n• Última otimização: ").append(st.lastArtReport);
             }
             tvMaintenanceStatus.setText(msb.toString());
 
             btnToggleFreezer.setVisibility(st.hasFreezer ? View.VISIBLE : View.GONE);
-            btnToggleFreezer.setText("enabled".equals(st.cachedAppsFreezer) ? "❄️ Freezer: ON" : "❄️ Freezer: Def.");
+            btnToggleFreezer.setText("enabled".equals(st.cachedAppsFreezer) ? "Congelar 2º plano: ON" : "Congelar 2º plano: Padrão");
 
             isBindingAnimSeek = true;
             bindAnimSeekValue(seekAnimWindow, tvAnimWindowVal, st.windowScale);
@@ -1681,6 +1792,81 @@ public class MainActivity extends Activity {
             btnAnimPresetStock.setBackgroundResource(isStock ? R.drawable.bg_pill_blue : R.drawable.bg_pill_dark);
         }
         updateSentinelActionButtons();
+    }
+
+    private void renderOneUi6Cleaner() {
+        if (layoutOneUi6Groups == null) return;
+        OneUi6CleanerController.Overview ov = OneUi6CleanerController.inspect(this);
+        if (accSummaries[0] != null) {
+            accSummaries[0].setText(ov.summaryLine());
+        }
+        layoutOneUi6Groups.removeAllViews();
+        float d = getResources().getDisplayMetrics().density;
+        int padH = (int) (12 * d);
+        int padV = (int) (10 * d);
+        int gap = (int) (8 * d);
+
+        for (final OneUi6CleanerController.GroupState gs : ov.groups) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            row.setBackgroundResource(R.drawable.bg_surface_tonal);
+            row.setPadding(padH, padV, padH, padV);
+            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            rowLp.bottomMargin = gap;
+            row.setLayoutParams(rowLp);
+
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            colLp.rightMargin = (int) (10 * d);
+            col.setLayoutParams(colLp);
+
+            TextView tvTitle = new TextView(this);
+            tvTitle.setText(gs.spec.title + " · " + gs.spec.impactLabel);
+            tvTitle.setTextSize(13f);
+            tvTitle.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
+            tvTitle.setTextColor(OmniaTheme.color(this, R.color.omnia_text_primary));
+            col.addView(tvTitle);
+
+            TextView tvSub = new TextView(this);
+            tvSub.setText(gs.spec.subtitle + "\nStatus: " + gs.badgeText());
+            tvSub.setTextSize(11.5f);
+            tvSub.setLineSpacing(2f * d, 1f);
+            tvSub.setTextColor(OmniaTheme.color(this, R.color.omnia_text_secondary));
+            col.addView(tvSub);
+
+            final boolean cleaned = gs.isFullyCleaned();
+            Button btn = new Button(this);
+            btn.setText(cleaned ? "Reativar" : "Pausar");
+            btn.setAllCaps(false);
+            btn.setStateListAnimator(null);
+            btn.setTextSize(11.5f);
+            btn.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
+            btn.setBackgroundResource(cleaned ? R.drawable.bg_pill_green : R.drawable.bg_pill_dark);
+            btn.setTextColor(OmniaTheme.color(this, cleaned ? R.color.omnia_ok_text : R.color.omnia_text_primary));
+            btn.setPadding((int) (12 * d), 0, (int) (12 * d), 0);
+            LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, (int) (36 * d));
+            btn.setLayoutParams(btnLp);
+            btn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    OmniaTheme.hapticTap(v);
+                    runShizukuTweak(new TweakTask() {
+                        @Override public SystemTweaksController.ActionResult run() {
+                            return OneUi6CleanerController.toggleGroup(MainActivity.this, gs.spec.id, !cleaned);
+                        }
+                    });
+                }
+            });
+
+            row.addView(col);
+            row.addView(btn);
+            layoutOneUi6Groups.addView(row);
+        }
     }
 
     private void bindAnimationSeekBar(SeekBar seek, final TextView tvVal, final String globalKey, final String label) {
@@ -1729,7 +1915,7 @@ public class MainActivity extends Activity {
         }
         final List<String> labels = new ArrayList<String>();
         final List<Float> targetPeak = new ArrayList<Float>();
-        final List<Integer> actionKinds = new ArrayList<Integer>();
+        final List<Integer> actionKinds = new ArrayList<Integer>(); // 0=setPeak, 1=openFloor, 2=restore
 
         for (Integer hz : st.supportedHzDesc) {
             if (hz < 60) continue;
@@ -1812,7 +1998,7 @@ public class MainActivity extends Activity {
 
     private void showDozeWhitelistDialog() {
         btnCleanDozeWhitelist.setEnabled(false);
-        btnCleanDozeWhitelist.setText("⏳ LENDO DOZE...");
+        btnCleanDozeWhitelist.setText("Lendo...");
         shizukuExecutor.execute(new Runnable() {
             @Override
             public void run() {
@@ -1830,17 +2016,17 @@ public class MainActivity extends Activity {
                     @Override
                     public void run() {
                         btnCleanDozeWhitelist.setEnabled(true);
-                        btnCleanDozeWhitelist.setText("💤 DOZE WHITELIST");
+                        btnCleanDozeWhitelist.setText("Apps fora do sono");
                         if (all.isEmpty()) {
                             Toast.makeText(MainActivity.this,
-                                    "Permissão DUMP ou Shizuku necessária para inspecionar whitelist do Doze.",
+                                    "Conecte o Shizuku para ver quais apps ignoram a economia de sono.",
                                     Toast.LENGTH_LONG).show();
                             return;
                         }
                         if (removable.isEmpty()) {
                             new AlertDialog.Builder(MainActivity.this)
-                                    .setTitle("Whitelist Doze Limpa")
-                                    .setMessage("Nenhum app não protegido está isento do Doze (" + protectedCount + " apps protegidos preservados).")
+                                    .setTitle("Economia de sono em dia")
+                                    .setMessage("Nenhum app comum tem passe livre para ignorar o sono profundo (" + protectedCount + " apps essenciais do sistema preservados).")
                                     .setPositiveButton("OK", null)
                                     .show();
                             return;
@@ -1849,18 +2035,18 @@ public class MainActivity extends Activity {
                         final boolean[] checked = new boolean[removable.size()];
                         for (int i = 0; i < removable.size(); i++) {
                             SystemTweaksController.DozeWhitelistEntry e = removable.get(i);
-                            itemLabels[i] = e.appLabel + "\n" + e.packageName;
+                            itemLabels[i] = e.appLabel + " (pode acordar o aparelho)\n" + e.packageName;
                             checked[i] = !e.packageName.startsWith("com.samsung.") && !e.packageName.startsWith("com.sec.");
                         }
                         new AlertDialog.Builder(MainActivity.this)
-                                .setTitle("Limpar Whitelist Doze (" + removable.size() + " não protegidos)")
+                                .setTitle("Apps fora da economia de sono (" + removable.size() + ")")
                                 .setMultiChoiceItems(itemLabels, checked, new DialogInterface.OnMultiChoiceClickListener() {
                                     @Override
                                     public void onClick(DialogInterface dialog, int which, boolean isChecked) {
                                         checked[which] = isChecked;
                                     }
                                 })
-                                .setPositiveButton("Remover Selecionados", new DialogInterface.OnClickListener() {
+                                .setPositiveButton("Colocar na economia", new DialogInterface.OnClickListener() {
                                     @Override
                                     public void onClick(DialogInterface dialog, int which) {
                                         final List<SystemTweaksController.DozeWhitelistEntry> sel =
@@ -2059,7 +2245,9 @@ public class MainActivity extends Activity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus && isActivityVisible) refreshDashboard();
+        if (hasFocus && isActivityVisible) {
+            refreshDashboard();
+        }
     }
 
     @Override
@@ -2093,21 +2281,34 @@ public class MainActivity extends Activity {
 
     private void updatePerfLoopState() {
         mainHandler.removeCallbacks(perfTickRunnable);
-        if (isPerfActive()) mainHandler.post(perfTickRunnable);
+        if (isPerfActive()) {
+            mainHandler.post(perfTickRunnable);
+        }
     }
 
     private void scheduleInstantSettingsRefresh() {
-        if (!isActivityVisible) return;
+        if (!isActivityVisible) {
+            return;
+        }
         mainHandler.removeCallbacks(debouncedSettingsRefresh);
         mainHandler.postDelayed(debouncedSettingsRefresh, 30L);
     }
 
     private void registerSettingsObserver() {
-        if (settingsObserverRegistered) return;
+        if (settingsObserverRegistered) {
+            return;
+        }
         if (settingsObserver == null) {
             settingsObserver = new ContentObserver(mainHandler) {
-                @Override public void onChange(boolean selfChange) { scheduleInstantSettingsRefresh(); }
-                @Override public void onChange(boolean selfChange, Uri uri) { scheduleInstantSettingsRefresh(); }
+                @Override
+                public void onChange(boolean selfChange) {
+                    scheduleInstantSettingsRefresh();
+                }
+
+                @Override
+                public void onChange(boolean selfChange, Uri uri) {
+                    scheduleInstantSettingsRefresh();
+                }
             };
         }
 
@@ -2141,35 +2342,32 @@ public class MainActivity extends Activity {
         ContentResolver cr = getContentResolver();
         for (Uri uri : observedUris) {
             if (uri != null) {
-                try { cr.registerContentObserver(uri, false, settingsObserver); } catch (Exception ignored) {}
+                try {
+                    cr.registerContentObserver(uri, false, settingsObserver);
+                } catch (Exception ignored) {
+                }
             }
         }
         settingsObserverRegistered = true;
     }
 
     private void unregisterSettingsObserver() {
-        if (!settingsObserverRegistered || settingsObserver == null) return;
-        try { getContentResolver().unregisterContentObserver(settingsObserver); } catch (Exception ignored) {}
+        if (!settingsObserverRegistered || settingsObserver == null) {
+            return;
+        }
+        try {
+            getContentResolver().unregisterContentObserver(settingsObserver);
+        } catch (Exception ignored) {
+        }
         settingsObserverRegistered = false;
     }
 
     private void refreshDashboard() {
         AnalyticsEngine.AnalysisResult res = AnalyticsEngine.analyze(this);
 
-        if (res.hasLowHeatSetting) {
-            badgeProfile.setVisibility(View.VISIBLE);
-            applyStatusPill(badgeProfile, "LEVE: ON", "LEVE: OFF", res.lowHeatActive);
-        } else {
-            badgeProfile.setVisibility(View.GONE);
-        }
-
-        if (res.hasExtraDimSetting) {
-            badgeExtraDim.setVisibility(View.VISIBLE);
-            String dimOnText = res.extraDimLevel >= 0 ? "BRILHO-: " + res.extraDimLevel + "%" : "BRILHO-: ON";
-            applyStatusPill(badgeExtraDim, dimOnText, "BRILHO-: OFF", res.extraDimActive);
-        } else {
-            badgeExtraDim.setVisibility(View.GONE);
-        }
+        applyStatusPill(badgeProfile, "LEVE: ON", "LEVE: OFF", res.lowHeatActive);
+        String dimOnText = res.extraDimLevel >= 0 ? "BRILHO-: " + res.extraDimLevel + "%" : "BRILHO-: ON";
+        applyStatusPill(badgeExtraDim, dimOnText, "BRILHO-: OFF", res.extraDimActive);
 
         String jobPart = res.autoJobArmed ? "AUTO ON" : "AUTO PEND.";
         if (res.vulkanActive) {
@@ -2182,9 +2380,9 @@ public class MainActivity extends Activity {
                 badgeRenderer.setTextColor(OmniaTheme.color(this, R.color.omnia_text_secondary));
             }
         } else {
-            badgeRenderer.setText("HWUI · " + jobPart);
-            badgeRenderer.setBackgroundResource(R.drawable.bg_pill_dark);
-            badgeRenderer.setTextColor(OmniaTheme.color(this, R.color.omnia_text_secondary));
+            badgeRenderer.setText("SEM VULKAN · " + jobPart);
+            badgeRenderer.setBackgroundResource(R.drawable.bg_pill_red);
+            badgeRenderer.setTextColor(OmniaTheme.color(this, R.color.omnia_alert_text));
         }
 
         radarChart.setScores(res.radarCurrent, res.radarBaseline);
@@ -2199,7 +2397,6 @@ public class MainActivity extends Activity {
         tvCausalDiagnosis.setText(res.causalDiagnosis);
         tvAuditTitle.setText("Auditor do Sistema · Score " + res.settingsScorePct + "%");
         tvAudit.setText(res.auditReport);
-        tvPermStatus.setText(res.permissionStatusText);
         tvHistoryList.setText(res.historySummary);
         tvStorageUsage.setText(StorageManager.getStorageUsageSummary());
         if (cardRebootDrift != null && tvRebootDriftDetails != null) {
